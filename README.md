@@ -29,7 +29,7 @@
 Host **[Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)** (2.15B, 14 languages, Apache 2.0) on an **NVIDIA DGX Spark** or **any NVIDIA CUDA GPU machine**, then point **[OpenWhispr](https://github.com/OpenWhispr/openwhispr)** on your desktop (Windows, macOS or Linux) straight at `http://<server-ip>:8105/v1` for **100% self-hosted dictation, file uploads and live meeting Note Recording**. No cloud calls and no gateway are required.
 
 - **Five presets, one image (`PRESET=q4-mixed` is the default):**
-  - **`PRESET=q4-mixed` *(default)*** (`devopsfortunato/cohere-transcribe-2.0-GGUF` / `cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf`, 2.15B selective mixed-precision, **1.53 GiB** via `transcribe.cpp` CUDA, served as `cohere-transcribe-2`): full 2.15B BF16-equivalent WER and **0.0 / 0.0 ms** word-timestamp drift at 2.64x smaller size than BF16.
+  - **`PRESET=q4-mixed` *(default)*** (`Haki0x/cohere-transcribe-2.0-GGUF` / `cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf`, 2.15B selective mixed-precision, **1.53 GiB** via `transcribe.cpp` CUDA, served as `cohere-transcribe-2`): full 2.15B BF16-equivalent WER and **0.0 / 0.0 ms** word-timestamp drift at 2.64x smaller size than BF16.
   - **`PRESET=q4`** (`cohere-transcribe-2.0-Q4_K_M.gguf`, **1.31 GiB**, served as `cohere-transcribe-2-q4`): standard `Q4_K_M` GGUF, saves another 229 MiB.
   - **`PRESET=q8`** (`cohere-transcribe-2.0-Q8_0.gguf`, **2.19 GiB**, served as `cohere-transcribe-2-q8`): uniform `Q8_0` GGUF.
   - **`PRESET=nano`** (`CohereLabs/cohere-transcribe-2.0-nano`, 450M BF16 PyTorch, **~927 MiB VRAM**, served as `cohere-transcribe-2-nano`): smallest footprint and fastest raw compute.
@@ -74,7 +74,7 @@ Host **[Cohere Transcribe 2.0](https://huggingface.co/CohereLabs/cohere-transcri
   <img src="assets/benchmarks-gguf-rtx6000.png" alt="Cohere Transcribe 2.0 Selective Mixed-Precision GGUF Benchmarks" width="100%">
 </p>
 
-All three quantized GGUFs (`Q8_0-FFN-Q4_K`, `Q4_K_M`, `Q8_0`), per-tensor audits, and reproduction scripts are published at **[`devopsfortunato/cohere-transcribe-2.0-GGUF`](https://huggingface.co/devopsfortunato/cohere-transcribe-2.0-GGUF)** (Apache-2.0) for [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) on NVIDIA CUDA GPUs, Apple Silicon, or CPU.
+All three quantized GGUFs (`Q8_0-FFN-Q4_K`, `Q4_K_M`, `Q8_0`), per-tensor audits, and reproduction scripts are published at **[`Haki0x/cohere-transcribe-2.0-GGUF`](https://huggingface.co/Haki0x/cohere-transcribe-2.0-GGUF)** (Apache-2.0) for [`handy-computer/transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) on NVIDIA CUDA GPUs, Apple Silicon, or CPU.
 
 The headline **`cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf`** (`1,568.4 MiB / 1.532 GiB`, `6.127 bpw`) uses `Q8_0` as the base quantization and overrides only the 48 encoder Macaron SwiGLU FFN linear projections (`288` tensors, `1,415.6M` params) to `Q4_K`, keeping encoder self-attention (`314.6M`), Conformer pointwise conv (`235.9M`), and the 8-layer decoder + bridge + tied embeddings (`152.3M`) at `Q8_0`, and the 33 CTC + word-boundary alignment head tensors (`21.2M`) in `F32` (required by `transcribe.cpp`'s `cohere_v2` loader so 10 ms word timestamps do not drift):
 
@@ -166,7 +166,7 @@ cd Cohere-Transcribe-2-OpenWhispr-DGX-Spark
 
 On first run, `./start.sh` executes five steps:
 1. Builds the `cohere-transcribe-2:v2` image from `BASE_IMAGE` (`ffmpeg`, `libsndfile1`, `transcribe.cpp` CUDA shared library + Python bindings, `transformers` from `main`, FastAPI, Uvicorn) and verifies both `transcribe_cpp` and PyTorch CUDA.
-2. Downloads the pinned checkpoint of the active preset (`devopsfortunato/cohere-transcribe-2.0-GGUF` / `cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf` by default) into `$HF_CACHE/hub` and verifies the GGUF header (or `config.json` + `model.safetensors` for PyTorch presets).
+2. Downloads the pinned checkpoint of the active preset (`Haki0x/cohere-transcribe-2.0-GGUF` / `cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf` by default) into `$HF_CACHE/hub` and verifies the GGUF header (or `config.json` + `model.safetensors` for PyTorch presets).
 3. Checks port availability and `MemAvailable` (without touching other running GPU containers).
 4. Launches `cohere-transcribe-2` on `HOST:PORT` (default `0.0.0.0:8105`), warms CUDA kernels and reports GPU allocation.
 5. Sends a synthetic WAV to `/v1/audio/transcriptions` to verify end-to-end serving.
@@ -327,7 +327,7 @@ All defaults live in [`scripts/config.sh`](scripts/config.sh). Override them fro
 | `PORT` | `8105` | HTTP listen port |
 | `SERVED_NAME` | `cohere-transcribe-2` (default) | Model ID advertised by `/v1/models` (`cohere-transcribe-2` for `q4-mixed`/`full`; `-q4`, `-q8`, `-nano` for the others) |
 | `API_KEY` | *(empty)* | Optional Bearer token required on `/v1/*` |
-| `MODEL_ID` | `devopsfortunato/cohere-transcribe-2.0-GGUF` | Hugging Face repo ID (follows the preset) |
+| `MODEL_ID` | `Haki0x/cohere-transcribe-2.0-GGUF` | Hugging Face repo ID (follows the preset) |
 | `GGUF_FILE` | `cohere-transcribe-2.0-Q8_0-FFN-Q4_K.gguf` | Single GGUF file downloaded & served when `BACKEND=gguf` |
 | `MODEL_REVISION` | `6116912e...` | Pinned Hugging Face commit SHA (auto-cleared if `MODEL_ID` is overridden) |
 | `BASE_IMAGE` | `nvcr.io/nvidia/pytorch:26.07-py3` | Base image (multi-arch `aarch64` + `x86_64`; override with any CUDA PyTorch image) |
